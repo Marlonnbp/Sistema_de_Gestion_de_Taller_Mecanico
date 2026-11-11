@@ -52,7 +52,7 @@ No se guíen por `javac -version` en CMD: depende del PATH de cada equipo.
 | Integrante | Clases |
 |------------|--------|
 |   Malon    | Cliente, Vehiculo, GestorClientes, GestorVehiculos |
-|     B      | ItemCatalogo, Repuesto, Servicio, Catalogo |
+|   Jose     | ItemCatalogo, Repuesto, Servicio, Catalogo |
 |     C      | OrdenTrabajo, EstadoOrden, Diagnostico, ItemCotizacion, GestorOrdenes |
 |     D      | Factura, HistorialFacturas, GestorArchivos (persistencia) |
 |     E      | Paquete vista (ventanas) y Main |
