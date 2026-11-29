@@ -2,17 +2,42 @@ package modelo;
 
 import java.util.Date;
 
-public class Factura {
-    private String numero;
-    private Date fechaEmision;
-    private double subtotal;
-    private double igv;
-    private double total;
-    private OrdenTrabajo orden;
+/** Comprobante emitido: es inmutable y conserva los datos del cliente y vehículo al emitirse. */
+public class Factura implements Identificable {
 
-    public Factura(String numero) {
+    private final String numero;
+    private final Date fechaEmision;
+    private final double subtotal;
+    private final double igv;
+    private final double total;
+    private final OrdenTrabajo orden;
+    private final MetodoPago metodoPago;
+    private final String documentoCliente;
+    private final String nombreCliente;
+    private final String descripcionVehiculo;
+
+    public Factura(String numero, Date fechaEmision, double subtotal, double igv, double total, OrdenTrabajo orden,
+            MetodoPago metodoPago, String documentoCliente, String nombreCliente, String descripcionVehiculo) {
         this.numero = numero;
+        this.fechaEmision = fechaEmision;
+        this.subtotal = subtotal;
+        this.igv = igv;
+        this.total = total;
+        this.orden = orden;
+        this.metodoPago = metodoPago;
+        this.documentoCliente = documentoCliente;
+        this.nombreCliente = nombreCliente;
+        this.descripcionVehiculo = descripcionVehiculo;
     }
+
+    public static Factura emitir(String numero, OrdenTrabajo orden, MetodoPago metodoPago) {
+        return new Factura(numero, new Date(), orden.calcularSubtotal(), orden.calcularIGV(), orden.calcularTotal(),
+                orden, metodoPago, orden.getCliente().getDocumento(), orden.getCliente().getNombres(),
+                orden.getVehiculo().getDescripcion());
+    }
+
+    @Override
+    public String getClave() { return numero; }
 
     public String getNumero() { return numero; }
     public Date getFechaEmision() { return fechaEmision; }
@@ -20,22 +45,8 @@ public class Factura {
     public double getIgv() { return igv; }
     public double getTotal() { return total; }
     public OrdenTrabajo getOrden() { return orden; }
-
-    public void emitir(OrdenTrabajo orden) {
-        this.orden = orden;
-        this.fechaEmision = new Date();
-        this.subtotal = orden.calcularSubtotal();
-        this.igv = orden.calcularIGV();
-        this.total = orden.calcularTotal();
-        orden.cambiarEstado(EstadoOrden.FACTURADA);
-    }
-    
-    public Factura(String numero, java.util.Date fechaEmision, double subtotal, double igv, double total, OrdenTrabajo orden) {
-        this.numero = numero;
-        this.fechaEmision = fechaEmision;
-        this.subtotal = subtotal;
-        this.igv = igv;
-        this.total = total;
-        this.orden = orden;
-    }
+    public MetodoPago getMetodoPago() { return metodoPago; }
+    public String getDocumentoCliente() { return documentoCliente; }
+    public String getNombreCliente() { return nombreCliente; }
+    public String getDescripcionVehiculo() { return descripcionVehiculo; }
 }

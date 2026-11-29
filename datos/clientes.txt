@@ -1,3 +1,4 @@
-87654321;Maria Soca;987654321;mariasoca@gmail.com;true
-13245992;Martin Heidegger;911119;josetamayo@gmail.com;false
-11231413;Juan;22344456;juan@gmail.com;true
+87654321;Maria Soca;987654321;mariasoca@gmail.com;true;DNI;los lirios;1795971058764
+13245992;Martin Heidegger;911119;josetamayo@gmail.com;false;DNI;;1795971058764
+11231413;Juan;22344456;juan@gmail.com;true;DNI;;1795971058764
+65343434;Jose Carlos;921335445;jose.tamayol@gmail.com;true;DNI;Los peces;1795973104836

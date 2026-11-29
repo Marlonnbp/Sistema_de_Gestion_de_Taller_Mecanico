@@ -1,59 +1,37 @@
 package gestores;
 
+import modelo.EstadoOrden;
 import modelo.Factura;
+import modelo.MetodoPago;
+import modelo.OrdenTrabajo;
+import util.ReglaNegocioException;
 
-public class HistorialFacturas {
-    private Factura[] facturas;
-    private int cantidad;
+public class HistorialFacturas extends GestorArreglo<Factura> {
 
-    public HistorialFacturas(int capacidadMaxima) {
-        this.facturas = new Factura[capacidadMaxima];
-        this.cantidad = 0;
+    public HistorialFacturas() {
+        super(Factura[]::new);
     }
 
-    public boolean crear(Factura f) {
-        if (cantidad >= facturas.length) return false;
-        
-        facturas[cantidad] = f;
-        cantidad++;
-        return true;
-    }
-
-    public Factura[] leer(String criterio) {
-        int coincidencias = 0;
-        for (int i = 0; i < cantidad; i++) {
-            if (facturas[i].getNumero().equalsIgnoreCase(criterio) ||
-                facturas[i].getOrden().getCliente().getDni().equals(criterio)) {
-                coincidencias++;
-            }
+    public Factura emitir(OrdenTrabajo orden, MetodoPago metodo) {
+        if (orden.getEstado() != EstadoOrden.FACTURADA) {
+            throw new ReglaNegocioException("La orden debe estar en estado FACTURADA.");
         }
-
-        Factura[] resultado = new Factura[coincidencias];
-        int indice = 0;
-        for (int i = 0; i < cantidad; i++) {
-            if (facturas[i].getNumero().equalsIgnoreCase(criterio) ||
-                facturas[i].getOrden().getCliente().getDni().equals(criterio)) {
-                resultado[indice++] = facturas[i];
-            }
+        if (buscarPorOrden(orden) != null) {
+            throw new ReglaNegocioException("La orden " + orden.getCodigo() + " ya tiene comprobante.");
         }
-        return resultado;
-    }
-    
-    public Factura[] listarTodos() {
-        Factura[] copia = new Factura[cantidad];
-        for (int i = 0; i < cantidad; i++) {
-            copia[i] = facturas[i];
+        if (orden.getCantidadItems() == 0) {
+            throw new ReglaNegocioException("La orden no tiene ítems para facturar.");
         }
-        return copia;
+        if (metodo == null || metodo == MetodoPago.NO_REGISTRADO) {
+            throw new ReglaNegocioException("Seleccione el método de pago.");
+        }
+        Factura f = Factura.emitir(siguienteCodigo("FAC"), orden, metodo);
+        agregar(f);
+        return f;
     }
 
-    public Factura[] listar() {
-        return listarTodos();
-    }
-
-    public void agregarDesdeArchivo(Factura f) {
-        if (cantidad < facturas.length) {
-            facturas[cantidad++] = f;
-        }
+    public Factura buscarPorOrden(OrdenTrabajo orden) {
+        Factura[] lista = filtrar(f -> f.getOrden() == orden);
+        return lista.length == 0 ? null : lista[0];
     }
 }

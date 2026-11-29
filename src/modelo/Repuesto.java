@@ -1,8 +1,14 @@
 package modelo;
 
+import util.Codificador;
+
 public class Repuesto extends ItemCatalogo {
 
     private int stock;
+    private int stockMinimo;
+    private double costo;
+    private Proveedor proveedor;          // null = sin proveedor asignado
+    private Modelo modeloCompatible;      // null = repuesto universal
 
     public Repuesto(String codigo, String nombre, double precio, int stock) {
         super(codigo, nombre, precio);
@@ -10,12 +16,29 @@ public class Repuesto extends ItemCatalogo {
     }
 
     public int getStock() { return stock; }
+    public int getStockMinimo() { return stockMinimo; }
+    public double getCosto() { return costo; }
+    public Proveedor getProveedor() { return proveedor; }
+    public Modelo getModeloCompatible() { return modeloCompatible; }
 
     public void setStock(int stock) {
         if (stock < 0) {
             throw new IllegalArgumentException("El stock no puede ser negativo.");
         }
         this.stock = stock;
+    }
+
+    public void setStockMinimo(int stockMinimo) { this.stockMinimo = stockMinimo; }
+    public void setCosto(double costo) { this.costo = costo; }
+    public void setProveedor(Proveedor proveedor) { this.proveedor = proveedor; }
+    public void setModeloCompatible(Modelo modelo) { this.modeloCompatible = modelo; }
+
+    public boolean esCompatible(Modelo modelo) {
+        return modeloCompatible == null || modeloCompatible == modelo;
+    }
+
+    public boolean tieneStockBajo() {
+        return stock <= stockMinimo;
     }
 
     public boolean hayStock(int cantidad) {
@@ -46,18 +69,9 @@ public class Repuesto extends ItemCatalogo {
 
     @Override
     public String toLinea() {
-        return getTipo() + ";" + lineaBase() + ";" + stock;
-    }
-
-    public static Repuesto desdeLinea(String linea) {
-        String[] p = linea.split(";");
-        // Nuevo formato: TIPO(0); CODIGO(1); NOMBRE(2); PRECIO(3); ACTIVO(4); STOCK(5)
-        if (p.length != 6 || !p[0].equals("REPUESTO")) {
-            throw new IllegalArgumentException("Línea de repuesto inválida: " + linea);
-        }
-        Repuesto r = new Repuesto(p[1], p[2], Double.parseDouble(p[3]), Integer.parseInt(p[5]));
-        r.setActivo(Boolean.parseBoolean(p[4]));
-        return r;
+        return getTipo() + ";" + lineaBase() + ";" + stock + ";" + stockMinimo + ";" + costo + ";"
+                + (proveedor == null ? "" : Codificador.codificar(proveedor.getRuc())) + ";"
+                + (modeloCompatible == null ? "" : Codificador.codificar(modeloCompatible.getCodigo()));
     }
 
     @Override

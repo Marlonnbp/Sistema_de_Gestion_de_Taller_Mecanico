@@ -4,32 +4,23 @@
  */
 package vista;
 
-import gestores.*;
-import modelo.*;
-import persistencia.GestorArchivos;
+import java.awt.BorderLayout;
+import java.awt.Dimension;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
+import java.io.IOException;
 import javax.swing.*;
-import java.awt.*;
+import modelo.Permiso;
 
 /**
  *
  * @author Marlon
  */
 public class VentanaPrincipal extends javax.swing.JFrame {
-    
-    private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(VentanaPrincipal.class.getName());
 
-    // --- ATRIBUTOS PARA LOS GESTORES ---
-    private GestorClientes gestorClientes;
-    private GestorVehiculos gestorVehiculos;
-    private Catalogo catalogo;
-    private GestorOrdenes gestorOrdenes;
-    private HistorialFacturas historialFacturas;
-
-    // --- PANELES DE LA INTERFAZ ---
-    private PanelClientes panelClientes;
-    private PanelVehiculos panelVehiculos;
-    private PanelOrdenes panelOrdenes;
-    private PanelCatalogo panelCatalogo;
+    private ContextoApp contexto;
+    private final JTabbedPane pestanas = new JTabbedPane();
+    private final JMenu menuIr = new JMenu("Ir a");
 
     /**
      * Creates new form VentanaPrincipal
@@ -38,97 +29,97 @@ public class VentanaPrincipal extends javax.swing.JFrame {
         initComponents();
     }
 
-    // --- MÉTODO PARA INYECTAR LOS GESTORES (Llamado desde Main tras cargar .txt) ---
-    public void setGestores(
-            GestorClientes gClientes, 
-            GestorVehiculos gVehiculos, 
-            Catalogo gCatalogo, 
-            GestorOrdenes gOrdenes, 
-            HistorialFacturas hFacturas) {
-        
-        this.gestorClientes = gClientes;
-        this.gestorVehiculos = gVehiculos;
-        this.catalogo = gCatalogo;
-        this.gestorOrdenes = gOrdenes;
-        this.historialFacturas = hFacturas;
-
-        construirInterfaz();
-    }
-
-    private void construirInterfaz() {
-        // 1. Crear paneles de interfaz conectados a los gestores cargados
-        panelClientes = new PanelClientes(gestorClientes, gestorOrdenes, gestorVehiculos);
-        panelVehiculos = new PanelVehiculos(gestorVehiculos, gestorClientes, gestorOrdenes);
-        panelOrdenes = new PanelOrdenes(gestorOrdenes, gestorClientes, gestorVehiculos, catalogo);
-        panelCatalogo = new PanelCatalogo(catalogo, gestorOrdenes, historialFacturas);
-
-        // 2. Configurar pestañas principales
-        JTabbedPane pestañas = new JTabbedPane();
-        pestañas.setFont(new Font("Segoe UI", Font.BOLD, 13));
-
-        pestañas.addTab("  👤 Clientes  ", panelClientes);
-        pestañas.addTab("  🚗 Vehículos  ", panelVehiculos);
-        pestañas.addTab("  📋 Órdenes de Trabajo  ", panelOrdenes);
-        pestañas.addTab("  📦 Catálogo e Historial  ", panelCatalogo);
-
-        // Actualizar datos de las tablas automáticamente al cambiar de pestaña
-        pestañas.addChangeListener(e -> {
-            int idx = pestañas.getSelectedIndex();
-            if (idx == 0) panelClientes.cargarTabla();
-            else if (idx == 1) panelVehiculos.cargarTabla();
-            else if (idx == 2) panelOrdenes.cargarTablaOrdenes();
-            else if (idx == 3) {
-                panelCatalogo.cargarTablaCatalogo();
-                panelCatalogo.cargarTablaHistorial();
-            }
-        });
-
-        // 3. Barra de Menú con opción para Guardar en Archivos .txt
-        JMenuBar menuBar = new JMenuBar();
-        JMenu menuArchivo = new JMenu("Archivo");
-        menuArchivo.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-
-        JMenuItem itemGuardar = new JMenuItem("💾 Guardar Todo en Archivos (.txt)");
-        itemGuardar.addActionListener(e -> guardarDatosEnDisco());
-
-        JMenuItem itemSalir = new JMenuItem("❌ Salir");
-        itemSalir.addActionListener(e -> System.exit(0));
-
-        menuArchivo.add(itemGuardar);
-        menuArchivo.addSeparator();
-        menuArchivo.add(itemSalir);
-        menuBar.add(menuArchivo);
-        setJMenuBar(menuBar);
-
-        // 4. Configurar dimensiones y visualización de la ventana
-        setTitle("Sistema de Gestión de Taller Mecánico - Algorítmica II");
-        setSize(1040, 720);
-        setMinimumSize(new Dimension(900, 600));
-
+    /** Construye las pestañas permitidas para el usuario en sesión. */
+    public void iniciar(ContextoApp contexto, Runnable alCerrarSesion) {
+        this.contexto = contexto;
         getContentPane().removeAll();
         getContentPane().setLayout(new BorderLayout());
-        getContentPane().add(pestañas, BorderLayout.CENTER);
-        revalidate();
-        repaint();
+
+        agregar("Órdenes de trabajo", new PanelOrdenes(contexto));
+        if (contexto.puede(Permiso.RECEPCION)) {
+            agregar("Historial y facturas", new PanelHistorial(contexto));
+        }
+        if (contexto.puede(Permiso.GESTIONAR_CLIENTES)) {
+            agregar("Clientes", new PanelClientes(contexto));
+        }
+        agregar("Vehículos", new PanelVehiculos(contexto));
+        if (contexto.puede(Permiso.GESTIONAR_MARCAS)) {
+            agregar("Marcas", new PanelMarcas(contexto));
+            agregar("Modelos", new PanelModelos(contexto));
+        }
+        agregar("Catálogo", new PanelCatalogo(contexto));
+        if (contexto.puede(Permiso.GESTIONAR_PROVEEDORES)) {
+            agregar("Proveedores", new PanelProveedores(contexto));
+            agregar("Compras", new PanelCompras(contexto));
+        }
+        if (contexto.puede(Permiso.GESTIONAR_USUARIOS)) {
+            agregar("Usuarios", new PanelUsuarios(contexto));
+        }
+        pestanas.addChangeListener(e -> ((PanelBase) pestanas.getSelectedComponent()).refrescar());
+        add(pestanas, BorderLayout.CENTER);
+
+        JLabel sesion = new JLabel("  Sesión: " + contexto.getUsuario().getNombreCompleto() + " ("
+                + contexto.getUsuario().getRol() + ")");
+        add(sesion, BorderLayout.SOUTH);
+
+        JMenu archivo = new JMenu("Archivo");
+        archivo.add(opcion("Guardar", () -> {
+            if (guardar()) {
+                Interfaz.informar(this, "Datos guardados.");
+            }
+        }));
+        archivo.add(opcion("Cambiar contraseña", () -> DialogoClave.mostrar(this, contexto)));
+        archivo.add(opcion("Cerrar sesión", () -> {
+            if (guardar()) {
+                contexto.setUsuario(null);
+                dispose();
+                alCerrarSesion.run();
+            }
+        }));
+        archivo.addSeparator();
+        archivo.add(opcion("Salir", this::salir));
+        JMenuBar barra = new JMenuBar();
+        barra.add(archivo);
+        barra.add(menuIr);
+        setJMenuBar(barra);
+
+        setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
+        addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosing(WindowEvent e) {
+                salir();
+            }
+        });
+        setTitle("Sistema de Gestión de Taller Mecánico - Algorítmica II");
+        setSize(1200, 740);
+        setMinimumSize(new Dimension(980, 620));
     }
 
-    private void guardarDatosEnDisco() {
-        try {
-            GestorArchivos.guardarClientes(gestorClientes);
-            GestorArchivos.guardarCatalogo(catalogo);
-            GestorArchivos.guardarVehiculos(gestorVehiculos);
-            GestorArchivos.guardarOrdenes(gestorOrdenes);
-            GestorArchivos.guardarFacturas(historialFacturas);
+    private void agregar(String titulo, PanelBase panel) {
+        pestanas.addTab(titulo, panel);
+        menuIr.add(opcion(titulo, () -> pestanas.setSelectedComponent(panel)));
+    }
 
-            JOptionPane.showMessageDialog(this,
-                    "¡Todos los datos han sido guardados exitosamente en la carpeta 'datos/'!",
-                    "Guardado Exitoso",
-                    JOptionPane.INFORMATION_MESSAGE);
-        } catch (Exception ex) {
-            JOptionPane.showMessageDialog(this,
-                    "Ocurrió un error al guardar los archivos: " + ex.getMessage(),
-                    "Error al Guardar",
+    private JMenuItem opcion(String texto, Runnable accion) {
+        JMenuItem item = new JMenuItem(texto);
+        item.addActionListener(e -> accion.run());
+        return item;
+    }
+
+    private boolean guardar() {
+        try {
+            contexto.guardar();
+            return true;
+        } catch (IOException ex) {
+            JOptionPane.showMessageDialog(this, "No se pudo guardar: " + ex.getMessage(), "Error",
                     JOptionPane.ERROR_MESSAGE);
+            return false;
+        }
+    }
+
+    private void salir() {
+        if (guardar() || Interfaz.confirmar(this, "¿Salir sin guardar?")) {
+            System.exit(0);
         }
     }
 
@@ -156,31 +147,6 @@ public class VentanaPrincipal extends javax.swing.JFrame {
 
         pack();
     }// </editor-fold>//GEN-END:initComponents
-
-    /**
-     * @param args the command line arguments
-     */
-    public static void main(String args[]) {
-        /* Set the Nimbus look and feel */
-        //<editor-fold defaultstate="collapsed" desc=" Look and feel setting code (optional) ">
-        /* If Nimbus (introduced in Java SE 6) is not available, stay with the default look and feel.
-         * For details see http://download.oracle.com/javase/tutorial/uiswing/lookandfeel/plaf.html 
-         */
-        try {
-            for (javax.swing.UIManager.LookAndFeelInfo info : javax.swing.UIManager.getInstalledLookAndFeels()) {
-                if ("Nimbus".equals(info.getName())) {
-                    javax.swing.UIManager.setLookAndFeel(info.getClassName());
-                    break;
-                }
-            }
-        } catch (ReflectiveOperationException | javax.swing.UnsupportedLookAndFeelException ex) {
-            logger.log(java.util.logging.Level.SEVERE, null, ex);
-        }
-        //</editor-fold>
-
-        /* Create and display the form */
-        java.awt.EventQueue.invokeLater(() -> new VentanaPrincipal().setVisible(true));
-    }
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     // End of variables declaration//GEN-END:variables

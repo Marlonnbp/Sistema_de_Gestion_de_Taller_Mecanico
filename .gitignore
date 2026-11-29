@@ -27,3 +27,8 @@ replay_pid*
 nbproject/private/
 build/
 dist/
+# Datos locales con credenciales y respaldos
+datos/usuarios.txt
+datos/respaldo_*/
+datos/*.tmp
+out/

@@ -1,186 +1,115 @@
 package gestores;
 
 import modelo.ItemCatalogo;
+import modelo.Modelo;
+import modelo.Proveedor;
 import modelo.Repuesto;
 import modelo.Servicio;
+import util.ReglaNegocioException;
+import util.Validador;
 
-public class Catalogo {
-
-    private static final int CAPACIDAD = 100;
-
-    private final ItemCatalogo[] items;
-    private int cantidad;
+/** Catálogo polimórfico de repuestos y servicios. */
+public class Catalogo extends GestorEntidades<ItemCatalogo> {
 
     public Catalogo() {
-        items = new ItemCatalogo[CAPACIDAD];
-        cantidad = 0;
+        super(ItemCatalogo[]::new);
     }
 
-    public int getCantidad() {
-        return cantidad;
+    public Servicio registrarServicio(String codigo, String nombre, String precio) {
+        String id = validarCodigo(codigo);
+        Servicio s = new Servicio(id, Validador.requerido(nombre, "Nombre"), validarPrecio(precio));
+        agregar(s);
+        return s;
     }
 
-    public boolean estaLleno() {
-        return cantidad == CAPACIDAD;
+    public Repuesto registrarRepuesto(String codigo, String nombre, String precio, String stock, String stockMinimo,
+            Proveedor proveedor, Modelo compatible) {
+        String id = validarCodigo(codigo);
+        Repuesto r = new Repuesto(id, Validador.requerido(nombre, "Nombre"), validarPrecio(precio),
+                Validador.entero(stock, "Stock", 0, 1_000_000));
+        r.setStockMinimo(Validador.entero(stockMinimo, "Stock mínimo", 0, 1_000_000));
+        r.setProveedor(proveedor);
+        r.setModeloCompatible(compatible);
+        agregar(r);
+        return r;
     }
 
-    public boolean existe(String codigo) {
-        return leer(codigo) != null;
+    public void actualizarServicio(String codigo, String nombre, String precio) {
+        ItemCatalogo item = obtener(codigo);
+        String nombreValido = Validador.requerido(nombre, "Nombre");
+        double precioValido = validarPrecio(precio);
+        item.setNombre(nombreValido);
+        item.setPrecio(precioValido);
     }
 
-    public boolean crear(ItemCatalogo item) {
-        if (item == null || estaLleno()) {
-            return false;
+    public void actualizarRepuesto(String codigo, String nombre, String precio, String stock, String stockMinimo,
+            Proveedor proveedor, Modelo compatible) {
+        if (!(obtener(codigo) instanceof Repuesto r)) {
+            throw new ReglaNegocioException("El ítem " + codigo + " no es un repuesto.");
         }
-        
-        // Evitar duplicados por código y permitir reactivación
-        for (int i = 0; i < cantidad; i++) {
-            if (items[i].getCodigo().equals(item.getCodigo())) {
-                if (!items[i].isActivo()) {
-                    items[i] = item; // Sobrescribe y reactiva el ítem
-                    return true;
-                }
-                return false; // Ya existe y está activo
+        int stockValido = Validador.entero(stock, "Stock", 0, 1_000_000);
+        int minimo = Validador.entero(stockMinimo, "Stock mínimo", 0, 1_000_000);
+        actualizarServicio(codigo, nombre, precio);
+        r.setStock(stockValido);
+        r.setStockMinimo(minimo);
+        r.setProveedor(proveedor);
+        r.setModeloCompatible(compatible);
+    }
+
+    public void darBaja(String codigo) {
+        obtener(codigo).setActivo(false);
+    }
+
+    public void reactivar(String codigo) {
+        ItemCatalogo item = leerCualquiera(codigo);
+        if (item == null || item.isActivo()) {
+            throw new ReglaNegocioException("Seleccione un ítem inactivo.");
+        }
+        if (item instanceof Repuesto r) {
+            // No se conservan referencias a proveedores o modelos dados de baja
+            if (r.getProveedor() != null && !r.getProveedor().isActivo()) {
+                r.setProveedor(null);
+            }
+            if (r.getModeloCompatible() != null && !r.getModeloCompatible().isActivo()) {
+                throw new ReglaNegocioException("Reactive primero el modelo compatible del repuesto.");
             }
         }
-        
-        items[cantidad++] = item;
-        return true;
+        item.setActivo(true);
     }
 
-    public ItemCatalogo leer(String codigo) {
-        if (codigo == null) {
-            return null;
-        }
-        for (int i = 0; i < cantidad; i++) {
-            // Solo retorna el ítem si está activo
-            if (items[i].isActivo() && items[i].getCodigo().equals(codigo.trim())) {
-                return items[i];
-            }
-        }
-        return null;
+    /** Servicios y repuestos que se pueden cotizar para un modelo de vehículo. */
+    public ItemCatalogo[] listarCompatibles(Modelo modelo) {
+        return filtrar(i -> i.isActivo() && (!(i instanceof Repuesto r) || r.esCompatible(modelo)));
     }
 
-    public ItemCatalogo[] buscarPorNombre(String texto) {
-        if (texto == null || texto.trim().isEmpty()) {
-            return new ItemCatalogo[0];
+    public Repuesto[] listarRepuestos() {
+        ItemCatalogo[] lista = filtrar(i -> i.isActivo() && i instanceof Repuesto);
+        Repuesto[] repuestos = new Repuesto[lista.length];
+        for (int i = 0; i < lista.length; i++) {
+            repuestos[i] = (Repuesto) lista[i];
         }
-        String criterio = texto.trim().toLowerCase();
-        
-        // Primero contamos cuántos ítems activos coinciden
-        int total = 0;
-        for (int i = 0; i < cantidad; i++) {
-            if (items[i].isActivo() && items[i].getNombre().toLowerCase().contains(criterio)) {
-                total++;
-            }
-        }
-        
-        // Luego creamos el arreglo con el tamaño exacto y lo llenamos
-        ItemCatalogo[] resultado = new ItemCatalogo[total];
-        int k = 0;
-        for (int i = 0; i < cantidad; i++) {
-            if (items[i].isActivo() && items[i].getNombre().toLowerCase().contains(criterio)) {
-                resultado[k++] = items[i];
-            }
-        }
-        return resultado;
+        return repuestos;
     }
 
-    public ItemCatalogo[] listar() {
-        // Contar activos para dimensionar el arreglo
-        int totalActivos = 0;
-        for (int i = 0; i < cantidad; i++) {
-            if (items[i].isActivo()) {
-                totalActivos++;
-            }
-        }
-        
-        ItemCatalogo[] copia = new ItemCatalogo[totalActivos];
-        int k = 0;
-        for (int i = 0; i < cantidad; i++) {
-            if (items[i].isActivo()) {
-                copia[k++] = items[i];
-            }
-        }
-        return copia;
+    public ItemCatalogo[] buscar(String criterio, boolean incluirInactivos) {
+        return filtrar(i -> (incluirInactivos || i.isActivo())
+                && (contiene(i.getCodigo(), criterio) || contiene(i.getNombre(), criterio)));
     }
 
-    public boolean modificarPrecio(String codigo, double nuevoPrecio) {
-        ItemCatalogo item = leer(codigo);
-        if (item == null) {
-            return false;
+    private String validarCodigo(String codigo) {
+        String id = Validador.requerido(codigo, "Código").toUpperCase();
+        if (!id.matches("[A-Z0-9-]{2,20}")) {
+            throw new ReglaNegocioException("El código solo admite letras, números y guiones (2 a 20).");
         }
-        item.setPrecio(nuevoPrecio);
-        return true;
+        exigirClaveLibre(id);
+        return id;
     }
 
-    public boolean modificarStock(String codigo, int nuevoStock) {
-        ItemCatalogo item = leer(codigo);
-        if (!(item instanceof Repuesto)) {
-            return false;
+    private double validarPrecio(String precio) {
+        double valor = Validador.monto(precio, "Precio");
+        if (valor <= 0) {
+            throw new ReglaNegocioException("El precio debe ser mayor que cero.");
         }
-        ((Repuesto) item).setStock(nuevoStock);
-        return true;
-    }
-
-    public boolean actualizar(String codigo, String nuevoNombre, double nuevoPrecio, int nuevoStock) {
-        ItemCatalogo item = leer(codigo);
-        if (item == null) {
-            return false;
-        }
-        item.setNombre(nuevoNombre);
-        item.setPrecio(nuevoPrecio);
-        if (item instanceof Repuesto && nuevoStock >= 0) {
-            ((Repuesto) item).setStock(nuevoStock);
-        }
-        return true;
-    }
-
-    // Reemplaza eliminar() por darDeBaja() para mantener el historial
-    public boolean darDeBaja(String codigo) {
-        if (codigo == null) {
-            return false;
-        }
-        for (int i = 0; i < cantidad; i++) {
-            if (items[i].getCodigo().equals(codigo.trim()) && items[i].isActivo()) {
-                items[i].setActivo(false); // Baja lógica
-                return true;
-            }
-        }
-        return false;
-    }
-
-    public boolean cargarDesdeLinea(String linea) {
-        if (linea == null || linea.trim().isEmpty()) {
-            return false;
-        }
-        String tipo = linea.split(";")[0];
-        if (tipo.equals("REPUESTO")) {
-            return crear(Repuesto.desdeLinea(linea));
-        }
-        if (tipo.equals("SERVICIO")) {
-            return crear(Servicio.desdeLinea(linea));
-        }
-        throw new IllegalArgumentException("Tipo de ítem desconocido: " + tipo);
-    }
-
-    public String[] toLineas() {
-        // Al guardar en archivos, se exportan TODOS (activos e inactivos)
-        // para que las órdenes del historial no pierdan su referencia al cargarse.
-        String[] lineas = new String[cantidad];
-        for (int i = 0; i < cantidad; i++) {
-            lineas[i] = items[i].toLinea();
-        }
-        return lineas;
-    }
-    
-    public ItemCatalogo leerCualquiera(String codigo) {
-        if (codigo == null) return null;
-        for (int i = 0; i < cantidad; i++) {
-            if (items[i].getCodigo().equals(codigo.trim())) {
-                return items[i];
-            }
-        }
-        return null;
+        return valor;
     }
 }

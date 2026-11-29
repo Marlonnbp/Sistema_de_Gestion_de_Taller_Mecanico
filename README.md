@@ -1,20 +1,50 @@
 # Sistema de Gestión de Taller Mecánico
 
 Proyecto de Algorítmica II · Grupo 4 · UNMSM
-Taller especializado en el Toyota Corolla Cross 2.0 CVT.
+Aplicación de escritorio en Java (Swing). Incluye como modelo inicial el Toyota Corolla Cross 2.0 CVT
+y permite registrar otras marcas y modelos.
 
-## Cómo abrirlo
-1. Clonar el repositorio con GitHub Desktop.
-2. En NetBeans: File → Open Project y elegir la carpeta clonada.
-3. Clase principal: principal.Main
+## Cómo ejecutarlo
+Requisito: JDK 17 o superior (`javac -version`). El equipo usa JDK 26 con NetBeans 30.
+
+| Sistema | Comando |
+|---|---|
+| Windows (CMD / PowerShell) | `.\ejecutar.bat` |
+| Linux / macOS | `sh ejecutar.sh` |
+| NetBeans | Open Project → Run (F6) |
+
+## Primer ingreso
+Usuario `admin`, contraseña `admin123`. El sistema obliga a cambiarla.
+Después, en **Usuarios**, cree al menos un recepcionista y un mecánico.
+
+## Roles
+| Módulo | Administrador | Recepcionista | Mecánico |
+|---|:-:|:-:|:-:|
+| Usuarios, proveedores, compras | Sí | No | No |
+| Clientes, marcas, modelos | Sí | Sí | No |
+| Vehículos | Editar | Editar | Consultar |
+| Catálogo | Editar | Consultar | Consultar |
+| Abrir, asignar, aprobar, facturar y anular órdenes | Sí | Sí | No |
+| Diagnóstico y cotización | Sí | No | Sus órdenes |
+
+## Flujo de una orden
+EN_ESPERA → (asignar mecánico) → EN_DIAGNOSTICO → (diagnóstico + ítems) → COTIZADA →
+APROBADA (descuenta stock) → LISTA_PARA_ENTREGA → FACTURADA → emitir comprobante en
+**Historial y facturas**. Se puede anular antes de facturar (repone el stock).
 
 ## Estructura
-- src/modelo: clases del dominio
-- src/gestores: clases intermedias (arreglos y CRUD)
-- src/persistencia: lectura y escritura de archivos
-- src/vista: interfaz gráfica
-- docs: entregable y diagramas
-- datos: archivos generados por el programa
+- `src/modelo`: clases del dominio
+- `src/gestores`: clases intermedias basadas en arreglos y reglas de negocio (`Taller`)
+- `src/persistencia`: lectura y escritura de archivos
+- `src/vista`: interfaz gráfica
+- `src/util`: validaciones, cifrado de contraseñas y codificación de texto
+- `datos`: archivos del programa
+
+## Datos
+Se guardan después de cada operación. Al abrir se crean copias en `datos/respaldo_original`
+(una sola vez) y `datos/respaldo_ultimo`. Si un archivo tiene una línea dañada, el programa
+indica cuál y no inicia, para no perder información.
+Si se vuelve a la versión anterior del programa, restaure antes los archivos de `respaldo_original`.
 
 ## Requisitos y versiones
 
@@ -52,7 +82,7 @@ No se guíen por `javac -version` en CMD: depende del PATH de cada equipo.
 | Integrante | Clases |
 |------------|--------|
 |   Malon    | Cliente, Vehiculo, GestorClientes, GestorVehiculos |
-|   Jose     | ItemCatalogo, Repuesto, Servicio, Catalogo |
+|     B      | ItemCatalogo, Repuesto, Servicio, Catalogo |
 |     C      | OrdenTrabajo, EstadoOrden, Diagnostico, ItemCotizacion, GestorOrdenes |
 |     D      | Factura, HistorialFacturas, GestorArchivos (persistencia) |
 |     E      | Paquete vista (ventanas) y Main |
