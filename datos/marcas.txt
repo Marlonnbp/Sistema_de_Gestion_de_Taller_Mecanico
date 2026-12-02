@@ -1,2 +1,1 @@
 MAR-0001;Toyota;true
-MAR-0002;Lamborgini;true

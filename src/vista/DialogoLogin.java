@@ -17,7 +17,7 @@ public final class DialogoLogin {
         Object panel = Interfaz.formulario(new String[]{"Usuario:", "Contraseña:"},
                 new JComponent[]{usuario, clave});
         while (Interfaz.aceptar(null, panel, "Taller Mecánico - Iniciar sesión")) {
-            boolean ok = Interfaz.ejecutar(null, contexto, () -> contexto.setUsuario(
+            boolean ok = Interfaz.ejecutar(null, contexto, "Inicio de sesión", () -> contexto.setUsuario(
                     contexto.getTaller().getUsuarios().autenticar(usuario.getText(), new String(clave.getPassword()))));
             clave.setText("");
             if (ok && (!contexto.getUsuario().isDebeCambiarClave() || DialogoClave.mostrar(null, contexto))) {

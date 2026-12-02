@@ -119,6 +119,15 @@ public class GestorUsuarios extends GestorEntidades<Usuario> {
         return u;
     }
 
+    /** El administrador levanta el bloqueo por intentos fallidos sin cambiar la clave. */
+    public void desbloquearCuenta(String login) {
+        Usuario u = obtener(login);
+        if (!u.estaBloqueado() && u.getIntentosFallidos() == 0) {
+            throw new ReglaNegocioException("La cuenta no está bloqueada.");
+        }
+        desbloquear(u);
+    }
+
     private void desbloquear(Usuario u) {
         u.setIntentosFallidos(0);
         u.setBloqueadoHasta(0);

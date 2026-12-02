@@ -36,6 +36,22 @@ public class GestorClientes extends GestorEntidades<Cliente> {
         c.setDireccion(Validador.opcional(direccion));
     }
 
+    /** Clientes con el mismo nombre (sin distinguir mayúsculas, tildes ni espacios sobrantes) y otro documento. */
+    public Cliente[] similares(String nombres, String documento) {
+        String buscado = normalizar(nombres);
+        if (buscado.isEmpty()) {
+            return new Cliente[0];
+        }
+        return filtrar(c -> !c.getDocumento().equalsIgnoreCase(documento == null ? "" : documento.trim())
+                && normalizar(c.getNombres()).equals(buscado));
+    }
+
+    private static String normalizar(String texto) {
+        String sinTildes = java.text.Normalizer.normalize(texto == null ? "" : texto, java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "");
+        return sinTildes.trim().replaceAll("\\s+", " ").toLowerCase();
+    }
+
     /** Búsqueda parcial por documento, nombre o teléfono. */
     public Cliente[] buscar(String criterio, boolean incluirInactivos) {
         return filtrar(c -> (incluirInactivos || c.isActivo())

@@ -16,7 +16,11 @@ class PanelUsuarios extends PanelCrud {
     PanelUsuarios(ContextoApp contexto) {
         super(contexto, true);
         gestor = contexto.getTaller().getUsuarios();
-        agregarBoton(Interfaz.boton("Restablecer contraseña", Interfaz.CELESTE, () -> conSeleccion(login -> {
+        agregarBoton(Interfaz.boton("Desbloquear cuenta", Interfaz.CELESTE, () -> conSeleccion("DESBLOQUEAR", login -> {
+            gestor.desbloquearCuenta(login);
+            Interfaz.informar(this, "Cuenta desbloqueada.");
+        })));
+        agregarBoton(Interfaz.boton("Restablecer contraseña", Interfaz.CELESTE, () -> conSeleccion("RESTABLECER CLAVE", login -> {
             gestor.restablecerClave(login, new String(txtClave.getPassword()));
             txtClave.setText("");
             Interfaz.informar(this, "Contraseña temporal asignada. Se pedirá cambiarla al ingresar.");

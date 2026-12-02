@@ -29,6 +29,7 @@ public class Taller {
     private final GestorOrdenes ordenes = new GestorOrdenes();
     private final HistorialFacturas facturas = new HistorialFacturas();
     private final GestorCompras compras = new GestorCompras();
+    private final GestorAuditoria auditoria = new GestorAuditoria();
 
     public GestorUsuarios getUsuarios() { return usuarios; }
     public GestorClientes getClientes() { return clientes; }
@@ -40,6 +41,7 @@ public class Taller {
     public GestorOrdenes getOrdenes() { return ordenes; }
     public HistorialFacturas getFacturas() { return facturas; }
     public GestorCompras getCompras() { return compras; }
+    public GestorAuditoria getAuditoria() { return auditoria; }
 
     /** Modelo en el que se especializa el taller; se usa también para los vehículos antiguos. */
     public Modelo modeloPorDefecto() {

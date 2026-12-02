@@ -19,4 +19,9 @@ abstract class PanelBase extends JPanel {
     protected boolean ejecutar(Runnable operacion) {
         return Interfaz.ejecutar(this, contexto, operacion);
     }
+
+    /** Igual que ejecutar, pero deja constancia en la auditoría. */
+    protected boolean ejecutar(String detalle, Runnable operacion) {
+        return Interfaz.ejecutar(this, contexto, detalle, operacion);
+    }
 }

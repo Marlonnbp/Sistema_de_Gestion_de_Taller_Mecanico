@@ -1,5 +1,5 @@
 REPUESTO;REP-001;Filtro de Aceite Original Toyota;45.5;true;25;0;0.0;;
-REPUESTO;REP-002;Pastillas de Freno Delanteras;120.0;true;15;0;0.0;;
+REPUESTO;REP-002;Pastillas de Freno Delanteras;120.0;true;19;0;20.0;10929288170;
 REPUESTO;REP-003;Filtro de Aire de Cabina;65.0;true;20;0;0.0;;
 REPUESTO;REP-004;Batería 12V Toyota;350.0;true;10;0;0.0;;
 REPUESTO;REP-005;Aceite Sintético 5W-30 (Galón);180.0;true;30;0;0.0;;

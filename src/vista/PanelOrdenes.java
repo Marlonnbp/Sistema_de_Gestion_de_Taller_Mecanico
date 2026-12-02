@@ -154,8 +154,28 @@ class PanelOrdenes extends PanelBase {
     }
 
     private void modificar(Runnable operacion) {
-        ejecutar(operacion);
+        OrdenTrabajo o = seleccionada();
+        ejecutar(o == null ? "Operación sobre órdenes" : "Modificación de la orden " + o.getCodigo(), operacion);
         refrescar();
+    }
+
+    /** Si el repuesto cotizado no alcanza en stock, sugiere equivalentes (búsqueda en anchura sobre el grafo). */
+    private void avisarAlternativas(OrdenTrabajo o, ItemCatalogo item, int cantidad) {
+        if (!(item instanceof Repuesto r) || r.hayStock(cantidad)) {
+            return;
+        }
+        Repuesto[] alternativas = taller().getCatalogo().buscarAlternativas(r, cantidad, o.getVehiculo().getModelo());
+        StringBuilder sb = new StringBuilder("Stock insuficiente de " + r.getNombre() + " (hay " + r.getStock()
+                + ", se piden " + cantidad + ").\n");
+        if (alternativas.length == 0) {
+            sb.append("No hay repuestos alternativos con stock disponible.");
+        } else {
+            sb.append("Alternativos disponibles (más cercanos primero):\n");
+            for (Repuesto a : alternativas) {
+                sb.append("  ").append(a).append("\n");
+            }
+        }
+        Interfaz.informar(this, sb.toString());
     }
 
     private void nuevaOrden() {
@@ -184,7 +204,7 @@ class PanelOrdenes extends PanelBase {
                 new JComponent[]{cmbVehiculo, lblDueno, km, nivel, motivo, observaciones, entrega});
         // Si hay un error de validación, el formulario se vuelve a mostrar con lo escrito
         while (Interfaz.aceptar(this, formulario, "Nueva orden de trabajo")) {
-            if (ejecutar(() -> taller().abrirOrden(contexto.getUsuario(), (Vehiculo) cmbVehiculo.getSelectedItem(),
+            if (ejecutar("Nueva orden de trabajo", () -> taller().abrirOrden(contexto.getUsuario(), (Vehiculo) cmbVehiculo.getSelectedItem(),
                     motivo.getText(), km.getText(), (NivelCombustible) nivel.getSelectedItem(),
                     observaciones.getText(), entrega.getText()))) {
                 break;
@@ -234,6 +254,7 @@ class PanelOrdenes extends PanelBase {
             modificar(() -> {
                 taller().exigirTrabajoTecnico(contexto.getUsuario(), o);
                 o.agregarItem((ItemCatalogo) combo.getSelectedItem(), (Integer) cantidad.getValue());
+                avisarAlternativas(o, (ItemCatalogo) combo.getSelectedItem(), (Integer) cantidad.getValue());
             });
         }
     }

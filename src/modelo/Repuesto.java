@@ -9,6 +9,7 @@ public class Repuesto extends ItemCatalogo {
     private double costo;
     private Proveedor proveedor;          // null = sin proveedor asignado
     private Modelo modeloCompatible;      // null = repuesto universal
+    private Repuesto[] alternativos = new Repuesto[0]; // equivalentes que pueden reemplazarlo
 
     public Repuesto(String codigo, String nombre, double precio, int stock) {
         super(codigo, nombre, precio);
@@ -32,6 +33,37 @@ public class Repuesto extends ItemCatalogo {
     public void setCosto(double costo) { this.costo = costo; }
     public void setProveedor(Proveedor proveedor) { this.proveedor = proveedor; }
     public void setModeloCompatible(Modelo modelo) { this.modeloCompatible = modelo; }
+
+    public Repuesto[] getAlternativos() { return alternativos.clone(); }
+
+    public boolean tieneAlternativo(Repuesto otro) {
+        for (Repuesto r : alternativos) {
+            if (r == otro) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Solo agrega el enlace en este lado; Catalogo.vincular lo hace en ambos sentidos. */
+    public void agregarAlternativo(Repuesto otro) {
+        if (otro != this && !tieneAlternativo(otro)) {
+            alternativos = java.util.Arrays.copyOf(alternativos, alternativos.length + 1);
+            alternativos[alternativos.length - 1] = otro;
+        }
+    }
+
+    public void quitarAlternativo(Repuesto otro) {
+        for (int i = 0; i < alternativos.length; i++) {
+            if (alternativos[i] == otro) {
+                Repuesto[] nuevo = new Repuesto[alternativos.length - 1];
+                System.arraycopy(alternativos, 0, nuevo, 0, i);
+                System.arraycopy(alternativos, i + 1, nuevo, i, alternativos.length - i - 1);
+                alternativos = nuevo;
+                return;
+            }
+        }
+    }
 
     public boolean esCompatible(Modelo modelo) {
         return modeloCompatible == null || modeloCompatible == modelo;

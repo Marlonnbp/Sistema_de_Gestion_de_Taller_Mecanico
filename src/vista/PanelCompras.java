@@ -36,7 +36,7 @@ class PanelCompras extends PanelBase {
     }
 
     private void registrar() {
-        boolean ok = ejecutar(() -> contexto.getTaller().getCompras().registrar(
+        boolean ok = ejecutar("Registro de compra", () -> contexto.getTaller().getCompras().registrar(
                 (Proveedor) cmbProveedor.getSelectedItem(), (Repuesto) cmbRepuesto.getSelectedItem(),
                 txtCantidad.getText(), txtCosto.getText(), txtDocumento.getText(), contexto.getUsuario().getLogin()));
         if (ok) {

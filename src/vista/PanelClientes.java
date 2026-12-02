@@ -17,6 +17,7 @@ class PanelClientes extends PanelCrud {
     PanelClientes(ContextoApp contexto) {
         super(contexto, true);
         agregarBoton(Interfaz.boton("Consultar vehículos", Interfaz.CELESTE, this::verVehiculos));
+        agregarBoton(Interfaz.boton("Historial del cliente", Interfaz.CELESTE, this::verHistorial));
         construir(new String[]{"Tipo doc.:", "N° documento:", "Nombres / Razón:", "Teléfono:", "Correo:", "Dirección:"},
                 new JComponent[]{cmbTipo, txtDocumento, txtNombres, txtTelefono, txtCorreo, txtDireccion},
                 "Documento", "Tipo", "Nombres / Razón social", "Teléfono", "Correo", "Dirección", "Vehículos", "Estado");
@@ -58,6 +59,11 @@ class PanelClientes extends PanelCrud {
 
     @Override
     protected void registrar() {
+        Cliente[] parecidos = contexto.getTaller().getClientes().similares(txtNombres.getText(), txtDocumento.getText());
+        if (parecidos.length > 0 && !Interfaz.confirmar(this, "Ya existe un cliente con el mismo nombre ("
+                + parecidos[0] + ").\n¿Registrar de todos modos con otro documento?")) {
+            throw new util.ReglaNegocioException("Registro cancelado: posible cliente duplicado.");
+        }
         contexto.getTaller().getClientes().crear((TipoDocumento) cmbTipo.getSelectedItem(), txtDocumento.getText(),
                 txtNombres.getText(), txtTelefono.getText(), txtCorreo.getText(), txtDireccion.getText());
         Interfaz.informar(this, "Cliente registrado.");
@@ -79,6 +85,15 @@ class PanelClientes extends PanelCrud {
     protected void reactivar(String clave) {
         contexto.getTaller().reactivarCliente(clave);
         Interfaz.informar(this, "Cliente reactivado. Reactive sus vehículos desde la pestaña Vehículos.");
+    }
+
+    private void verHistorial() {
+        if (getClaveActual() == null) {
+            Interfaz.informar(this, "Seleccione un cliente.");
+            return;
+        }
+        Interfaz.mostrarTexto(this, "Historial del cliente", gestores.Historiales.cliente(contexto.getTaller(),
+                contexto.getTaller().getClientes().leerCualquiera(getClaveActual())));
     }
 
     private void verVehiculos() {

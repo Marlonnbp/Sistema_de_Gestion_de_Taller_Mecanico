@@ -22,12 +22,82 @@ class PanelCatalogo extends PanelCrud {
         cmbCompatible.setToolTipText("Vacío = repuesto universal");
         chkStockBajo.addActionListener(e -> cargarTabla());
         agregarOpcion(chkStockBajo);
+        agregarBoton(Interfaz.boton("Ver repuestos alternativos", Interfaz.CELESTE, this::verAlternativos));
+        if (editable) {
+            agregarBoton(Interfaz.boton("Vincular alternativo", Interfaz.CELESTE, this::vincular));
+            agregarBoton(Interfaz.boton("Quitar alternativo", Interfaz.CELESTE, this::desvincular));
+        }
         construir(new String[]{"Tipo:", "Código:", "Nombre:", "Precio venta (S/):", "Stock:", "Stock mínimo:",
             "Proveedor:", "Modelo compatible:"},
                 new JComponent[]{cmbTipo, txtCodigo, txtNombre, txtPrecio, txtStock, txtMinimo, cmbProveedor,
                     cmbCompatible},
                 "Código", "Tipo", "Descripción", "Precio", "Stock", "Mínimo", "Proveedor", "Compatible con", "Estado");
         habilitarRepuesto();
+    }
+
+    private Repuesto repuestoSeleccionado() {
+        if (getClaveActual() == null || !(gestor().leerCualquiera(getClaveActual()) instanceof Repuesto r)) {
+            Interfaz.informar(this, "Seleccione un repuesto de la tabla.");
+            return null;
+        }
+        return r;
+    }
+
+    private void verAlternativos() {
+        Repuesto r = repuestoSeleccionado();
+        if (r == null) {
+            return;
+        }
+        StringBuilder sb = new StringBuilder("Alternativos directos de " + r.getNombre() + ":\n");
+        for (Repuesto a : r.getAlternativos()) {
+            sb.append("  ").append(a).append(a.isActivo() ? "" : "  (inactivo)").append("\n");
+        }
+        if (r.getAlternativos().length == 0) {
+            sb.append("  (ninguno)\n");
+        }
+        Repuesto[] disponibles = gestor().buscarAlternativas(r, 1, null);
+        sb.append("\nDisponibles ahora (incluye alternativos de alternativos):\n");
+        for (Repuesto a : disponibles) {
+            sb.append("  ").append(a).append("\n");
+        }
+        if (disponibles.length == 0) {
+            sb.append("  (ninguno con stock)\n");
+        }
+        Interfaz.mostrarTexto(this, "Repuestos alternativos", sb.toString());
+    }
+
+    private void vincular() {
+        Repuesto r = repuestoSeleccionado();
+        if (r == null) {
+            return;
+        }
+        Repuesto[] otros = java.util.Arrays.stream(gestor().listarRepuestos()).filter(x -> x != r && !r.tieneAlternativo(x))
+                .toArray(Repuesto[]::new);
+        if (otros.length == 0) {
+            Interfaz.informar(this, "No hay otros repuestos para vincular.");
+            return;
+        }
+        JComboBox<Repuesto> combo = new JComboBox<>(otros);
+        if (Interfaz.aceptar(this, combo, "Alternativo de " + r.getCodigo())) {
+            ejecutar("VINCULAR ALTERNATIVO " + r.getCodigo() + " <-> " + ((Repuesto) combo.getSelectedItem()).getCodigo(),
+                    () -> gestor().vincularAlternativo(r.getCodigo(), ((Repuesto) combo.getSelectedItem()).getCodigo()));
+        }
+    }
+
+    private void desvincular() {
+        Repuesto r = repuestoSeleccionado();
+        if (r == null) {
+            return;
+        }
+        if (r.getAlternativos().length == 0) {
+            Interfaz.informar(this, "El repuesto no tiene alternativos.");
+            return;
+        }
+        JComboBox<Repuesto> combo = new JComboBox<>(r.getAlternativos());
+        if (Interfaz.aceptar(this, combo, "Quitar alternativo de " + r.getCodigo())) {
+            ejecutar("QUITAR ALTERNATIVO " + r.getCodigo() + " <-> " + ((Repuesto) combo.getSelectedItem()).getCodigo(),
+                    () -> gestor().desvincularAlternativo(r.getCodigo(), ((Repuesto) combo.getSelectedItem()).getCodigo()));
+        }
     }
 
     private Catalogo gestor() {

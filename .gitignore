@@ -32,3 +32,11 @@ datos/usuarios.txt
 datos/respaldo_*/
 datos/*.tmp
 out/
+
+# Base de datos local (contiene hashes de contraseñas) y respaldos
+datos/*.db
+datos/*.db-wal
+datos/*.db-shm
+datos/respaldo_bd/
+# Driver SQLite necesario para ejecutar
+!lib/*.jar

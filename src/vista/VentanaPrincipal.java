@@ -35,9 +35,11 @@ public class VentanaPrincipal extends javax.swing.JFrame {
         getContentPane().removeAll();
         getContentPane().setLayout(new BorderLayout());
 
+        agregar("Inicio", new PanelInicio(contexto));
         agregar("Órdenes de trabajo", new PanelOrdenes(contexto));
         if (contexto.puede(Permiso.RECEPCION)) {
             agregar("Historial y facturas", new PanelHistorial(contexto));
+            agregar("Reportes", new PanelReportes(contexto));
         }
         if (contexto.puede(Permiso.GESTIONAR_CLIENTES)) {
             agregar("Clientes", new PanelClientes(contexto));
@@ -54,6 +56,7 @@ public class VentanaPrincipal extends javax.swing.JFrame {
         }
         if (contexto.puede(Permiso.GESTIONAR_USUARIOS)) {
             agregar("Usuarios", new PanelUsuarios(contexto));
+            agregar("Auditoría", new PanelAuditoria(contexto));
         }
         pestanas.addChangeListener(e -> ((PanelBase) pestanas.getSelectedComponent()).refrescar());
         add(pestanas, BorderLayout.CENTER);

@@ -104,10 +104,19 @@ final class Interfaz {
      * Devuelve true si la operación se realizó.
      */
     static boolean ejecutar(Component padre, ContextoApp contexto, Runnable operacion) {
+        return ejecutar(padre, contexto, null, operacion);
+    }
+
+    /** Si se indica detalle y la operación se realiza, queda registrada en la auditoría. */
+    static boolean ejecutar(Component padre, ContextoApp contexto, String detalle, Runnable operacion) {
         boolean realizada = false;
         try {
             operacion.run();
             realizada = true;
+            if (detalle != null && contexto.getUsuario() != null) {
+                String modulo = padre == null ? "Sesión" : padre.getClass().getSimpleName().replace("Panel", "");
+                contexto.auditar(modulo, detalle);
+            }
         } catch (ReglaNegocioException ex) {
             JOptionPane.showMessageDialog(padre, ex.getMessage(), "No se pudo completar", JOptionPane.WARNING_MESSAGE);
         }

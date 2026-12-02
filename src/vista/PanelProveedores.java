@@ -17,6 +17,16 @@ class PanelProveedores extends PanelCrud {
     PanelProveedores(ContextoApp contexto) {
         super(contexto, true);
         gestor = contexto.getTaller().getProveedores();
+        agregarBoton(Interfaz.boton("Historial de compras", Interfaz.CELESTE, () -> {
+            if (getClaveActual() == null) {
+                Interfaz.informar(this, "Seleccione un proveedor.");
+                return;
+            }
+            Interfaz.mostrarTexto(this, "Historial del proveedor", gestores.Historiales.proveedor(contexto.getTaller(),
+                    gestor.leerCualquiera(getClaveActual())));
+        }));
+        agregarBoton(Interfaz.boton("Comparar precios entre proveedores", Interfaz.CELESTE, () ->
+                Interfaz.mostrarTexto(this, "Comparador de precios", gestores.Historiales.compararProveedores(contexto.getTaller()))));
         construir(new String[]{"RUC:", "Razón social:", "Contacto:", "Teléfono:", "Correo:", "Dirección:"},
                 new JComponent[]{txtRuc, txtRazon, txtContacto, txtTelefono, txtCorreo, txtDireccion},
                 "RUC", "Razón social", "Contacto", "Teléfono", "Correo", "Dirección", "Estado");

@@ -35,12 +35,43 @@ APROBADA (descuenta stock) → LISTA_PARA_ENTREGA → FACTURADA → emitir compr
 ## Estructura
 - `src/modelo`: clases del dominio
 - `src/gestores`: clases intermedias basadas en arreglos y reglas de negocio (`Taller`)
-- `src/persistencia`: lectura y escritura de archivos
+- `src/estructuras`: estructuras y algoritmos propios (`TablaHash`, `ColaPrioridad` heap, `Ordenador` con MergeSort, QuickSort y búsqueda binaria)
+- `src/persistencia`: interfaz `Persistencia` con dos implementaciones: `GestorBD` (SQLite, por defecto) y `GestorArchivos` (.txt)
+- `src/pruebas` y `src/principal/Benchmark.java`: pruebas automáticas y comparativa de rendimiento
+- `lib`: driver JDBC de SQLite (no borrar)
 - `src/vista`: interfaz gráfica
 - `src/util`: validaciones, cifrado de contraseñas y codificación de texto
 - `datos`: archivos del programa
 
-## Datos
+## Base de datos (SQLite)
+Los datos viven en `datos/taller.db` (11 tablas con claves primarias y foráneas; ver `GestorBD`).
+- La primera vez que se abre, si la base está vacía y existen los `.txt`, **se migran automáticamente**.
+- Cada guardado es una sola transacción: si falla, se revierte y no se pierde información.
+- Respaldos de la base: `datos/respaldo_bd/taller_original.db` (una vez) y `taller_ultimo.db` (en cada inicio).
+- Para usar los archivos `.txt` como antes: `java -Dtaller.almacenamiento=archivos ...`
+- Se puede inspeccionar con cualquier visor SQLite (por ejemplo DB Browser for SQLite).
+
+## Algoritmos y estructuras (curso de Algorítmica II)
+| Mejora | Antes | Ahora |
+|---|---|---|
+| Buscar por clave (`GestorArreglo`) | lineal O(n) | tabla hash propia O(1) promedio |
+| Agregar n registros | O(n²) | O(n) |
+| `existe(...)` | construía un arreglo completo | se detiene en el primer resultado |
+| Siguiente código (ORD-0001...) | recorría todo | contador en memoria, O(1) |
+| Orden de espera de órdenes | sin orden | cola de prioridad (heap) O(log n) |
+| Ordenar listados | — | MergeSort (estable) y QuickSort propios, O(n log n) |
+
+Pestaña **Reportes** (Administrador/Recepción): cola de espera, ingresos por mes, repuestos más usados, stock bajo y carga por mecánico.
+
+Para el informe, ejecute las pruebas y la comparativa de tiempos:
+```
+javac -encoding UTF-8 -cp "lib/*" -d out/check -sourcepath src src/pruebas/Pruebas.java src/principal/Benchmark.java
+java --enable-native-access=ALL-UNNAMED -cp "out/check;lib/*" pruebas.Pruebas
+java -cp out/check principal.Benchmark 20000
+```
+(En Linux/macOS use `:` en lugar de `;` en el classpath.)
+
+## Datos (modo archivos .txt)
 Se guardan después de cada operación. Al abrir se crean copias en `datos/respaldo_original`
 (una sola vez) y `datos/respaldo_ultimo`. Si un archivo tiene una línea dañada, el programa
 indica cuál y no inicia, para no perder información.

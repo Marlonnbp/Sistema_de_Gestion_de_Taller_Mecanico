@@ -96,6 +96,80 @@ public class Catalogo extends GestorEntidades<ItemCatalogo> {
                 && (contiene(i.getCodigo(), criterio) || contiene(i.getNombre(), criterio)));
     }
 
+    // ---------- Repuestos alternativos (grafo no dirigido) ----------
+
+    private Repuesto exigirRepuesto(String codigo) {
+        if (!(obtener(codigo) instanceof Repuesto r)) {
+            throw new ReglaNegocioException("El ítem " + codigo + " no es un repuesto.");
+        }
+        return r;
+    }
+
+    /** Declara que dos repuestos son equivalentes. La relación es simétrica. */
+    public void vincularAlternativo(String codigoA, String codigoB) {
+        Repuesto a = exigirRepuesto(codigoA);
+        Repuesto b = exigirRepuesto(codigoB);
+        if (a == b) {
+            throw new ReglaNegocioException("Un repuesto no puede ser alternativo de sí mismo.");
+        }
+        if (a.tieneAlternativo(b)) {
+            throw new ReglaNegocioException("Ya están vinculados como alternativos.");
+        }
+        a.agregarAlternativo(b);
+        b.agregarAlternativo(a);
+    }
+
+    public void desvincularAlternativo(String codigoA, String codigoB) {
+        Repuesto a = exigirRepuesto(codigoA);
+        Repuesto b = exigirRepuesto(codigoB);
+        a.quitarAlternativo(b);
+        b.quitarAlternativo(a);
+    }
+
+    /** Pares (A, B) con A &lt; B, sin repetir, para guardarlos. Incluye repuestos inactivos. */
+    public Repuesto[][] paresAlternativos() {
+        java.util.List<Repuesto[]> pares = new java.util.ArrayList<>();
+        for (ItemCatalogo i : listarTodos()) {
+            if (i instanceof Repuesto a) {
+                for (Repuesto b : a.getAlternativos()) {
+                    if (a.getCodigo().compareToIgnoreCase(b.getCodigo()) < 0) {
+                        pares.add(new Repuesto[]{a, b});
+                    }
+                }
+            }
+        }
+        return pares.toArray(new Repuesto[0][]);
+    }
+
+    /**
+     * Búsqueda en anchura (BFS) en el grafo de alternativos: encuentra los repuestos activos,
+     * compatibles con el modelo y con stock suficiente, de los más cercanos a los más lejanos.
+     * Complejidad O(V + E). También recorre alternativos de alternativos.
+     */
+    public Repuesto[] buscarAlternativas(Repuesto origen, int cantidad, Modelo modelo) {
+        estructuras.TablaHash<Boolean> visitados = new estructuras.TablaHash<>();
+        Repuesto[] cola = new Repuesto[Math.max(1, getCantidad())];
+        int cabeza = 0, fin = 0;
+        cola[fin++] = origen;
+        visitados.poner(origen.getCodigo(), true);
+        Repuesto[] encontrados = new Repuesto[0];
+        while (cabeza < fin) {
+            Repuesto actual = cola[cabeza++];
+            for (Repuesto vecino : actual.getAlternativos()) {
+                if (visitados.contiene(vecino.getCodigo())) {
+                    continue;
+                }
+                visitados.poner(vecino.getCodigo(), true);
+                cola[fin++] = vecino;
+                if (vecino.isActivo() && (modelo == null || vecino.esCompatible(modelo)) && vecino.hayStock(cantidad)) {
+                    encontrados = java.util.Arrays.copyOf(encontrados, encontrados.length + 1);
+                    encontrados[encontrados.length - 1] = vecino;
+                }
+            }
+        }
+        return encontrados;
+    }
+
     private String validarCodigo(String codigo) {
         String id = Validador.requerido(codigo, "Código").toUpperCase();
         if (!id.matches("[A-Z0-9-]{2,20}")) {

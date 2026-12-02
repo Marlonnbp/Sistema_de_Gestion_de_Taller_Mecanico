@@ -68,7 +68,7 @@ class PanelHistorial extends PanelBase {
             return;
         }
         Factura[] emitida = new Factura[1];
-        if (ejecutar(() -> emitida[0] = contexto.getTaller().getFacturas()
+        if (ejecutar("Emisión de factura", () -> emitida[0] = contexto.getTaller().getFacturas()
                 .emitir(o, (MetodoPago) metodo.getSelectedItem()))) {
             refrescar();
             Interfaz.mostrarTexto(this, emitida[0].getNumero(), Reportes.comprobante(emitida[0]));

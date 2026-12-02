@@ -16,11 +16,11 @@ import util.Codificador;
  * Persistencia en archivos .txt separados por ';'. Las columnas nuevas se agregaron al final,
  * por lo que los archivos de la versión anterior se leen sin conversión previa.
  */
-public class GestorArchivos {
+public class GestorArchivos implements Persistencia {
 
     private static final String[] ARCHIVOS = {
         "usuarios.txt", "clientes.txt", "proveedores.txt", "marcas.txt", "modelos.txt", "catalogo.txt",
-        "vehiculos.txt", "ordenes.txt", "facturas.txt", "compras.txt"
+        "vehiculos.txt", "ordenes.txt", "facturas.txt", "compras.txt", "alternativos.txt", "auditoria.txt"
     };
 
     private final Path carpeta;
@@ -35,6 +35,7 @@ public class GestorArchivos {
      * Carga todos los archivos (el orden importa). Ante cualquier línea dañada se detiene,
      * para que un guardado posterior no borre información.
      */
+    @Override
     public void cargar(Taller t) throws IOException {
         Files.createDirectories(carpeta);
         respaldar();
@@ -145,8 +146,22 @@ public class GestorArchivos {
                     Integer.parseInt(p[4]), Double.parseDouble(p[5]), p[6], p[7]));
         });
 
-        t.getUsuarios().asegurarAdministrador();
-    }
+        leer("alternativos.txt", p -> {
+            exigirColumnas(p, 2);
+            if (!(t.getCatalogo().leerCualquiera(p[0]) instanceof Repuesto a)
+                    || !(t.getCatalogo().leerCualquiera(p[1]) instanceof Repuesto b)) {
+                throw new IllegalArgumentException("repuestos inexistentes: " + p[0] + ", " + p[1]);
+            }
+            a.agregarAlternativo(b);
+            b.agregarAlternativo(a);
+        });
+
+        leer("auditoria.txt", p -> {
+            exigirColumnas(p, 5);
+            t.getAuditoria().agregar(new RegistroAuditoria(p[0], new Date(Long.parseLong(p[1])), p[2], p[3], p[4]));
+        });
+
+        t.getUsuarios().asegurarAdministrador();    }
 
     /** Las órdenes se parten antes de decodificar porque la columna de ítems tiene su propio formato. */
     private void cargarOrden(Taller t, String[] crudo) {
@@ -183,6 +198,7 @@ public class GestorArchivos {
     // ================================================================ GUARDADO
 
     /** Escribe primero archivos temporales y recién entonces reemplaza los definitivos. */
+    @Override
     public synchronized void guardar(Taller t) throws IOException {
         Files.createDirectories(carpeta);
 
@@ -218,6 +234,12 @@ public class GestorArchivos {
         escribir("compras.txt", t.getCompras().listarTodos(), c -> unir(c.getNumero(), c.getFecha().getTime(),
                 c.getProveedor().getRuc(), c.getRepuesto().getCodigo(), c.getCantidad(), c.getCostoUnitario(),
                 c.getDocumentoReferencia(), c.getUsuario()));
+
+        escribir("alternativos.txt", t.getCatalogo().paresAlternativos(),
+                par -> unir(par[0].getCodigo(), par[1].getCodigo()));
+
+        escribir("auditoria.txt", t.getAuditoria().listarTodos(), a -> unir(a.getCodigo(), a.getFecha().getTime(),
+                a.getUsuario(), a.getModulo(), a.getDetalle()));
 
         for (String nombre : ARCHIVOS) {
             Files.move(carpeta.resolve(nombre + ".tmp"), carpeta.resolve(nombre), StandardCopyOption.REPLACE_EXISTING);
